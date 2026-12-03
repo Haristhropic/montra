@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String   @id @default(uuid())
+  email             String   @unique
+  passwordHash      String?
+  googleId          String?  @unique
+  name              String
+  preferredCurrency String   @default("IDR")
+  timezone          String   @default("Asia/Jakarta")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  wallets        Wallet[]
+  transactions   Transaction[]
+  budgets        Budget[]
+  savingGoals    SavingGoal[]
+  syncOperations SyncOperation[]
+}
+
+model Wallet {
+  id             String    @id @default(uuid())
+  userId         String
+  name           String
+  type           String    // CASH | BANK | EWALLET
+  currency       String    @default("IDR")
+  openingBalance Int       @default(0) // Integer minor units (IDR)
+  icon           String    @default("wallet")
+  color          String    @default("#173B2F")
+  isArchived     Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions      Transaction[] @relation("SourceWallet")
+  incomingTransfers Transaction[] @relation("DestWallet")
+
+  @@index([userId])
+}
+
+model Transaction {
+  id                String    @id @default(uuid())
+  userId            String
+  type              String    // INCOME | EXPENSE | TRANSFER
+  amount            Int       // Positive integer minor units (IDR)
+  walletId          String
+  destWalletId      String?
+  category          String    @default("Other")
+  occurredAt        DateTime
+  description       String?
+  notes             String?
+  clientOperationId String?   @unique // Idempotency key for offline retries
+  revision          Int       @default(1)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+
+  user       User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet     Wallet  @relation("SourceWallet", fields: [walletId], references: [id])
+  destWallet Wallet? @relation("DestWallet", fields: [destWalletId], references: [id])
+
+  @@index([userId, occurredAt])
+  @@index([walletId])
+  @@index([userId, category])
+}
+
+model Budget {
+  id        String    @id @default(uuid())
+  userId    String
+  category  String    // "Overall" or expense category name
+  limit     Int       // Positive integer minor units (IDR)
+  currency  String    @default("IDR")
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model SavingGoal {
+  id           String    @id @default(uuid())
+  userId       String
+  name         String
+  targetAmount Int       // Positive integer minor units (IDR)
+  currency     String    @default("IDR")
+  targetDate   DateTime?
+  status       String    @default("ACTIVE") // ACTIVE | COMPLETED | ARCHIVED
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contributions GoalContribution[]
+
+  @@index([userId])
+}
+
+model GoalContribution {
+  id        String   @id @default(uuid())
+  goalId    String
+  type      String   // CONTRIBUTION | WITHDRAWAL
+  amount    Int      // Positive integer minor units (IDR)
+  note      String?
+  createdAt DateTime @default(now())
+
+  goal SavingGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId])
+}
+
+model SyncOperation {
+  id          String   @id @default(uuid())
+  userId      String
+  operationId String   @unique
+  entityType  String
+  entityId    String
+  action      String
+  appliedAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, appliedAt])
+}

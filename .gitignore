@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# SQLite Local Databases
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Build Outputs
+dist/
+build/
+.expo/
+.expo-check/
+.expo-android-check/
+
+# Tooling & Logs
+.playwright-mcp/
+.claude/
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db

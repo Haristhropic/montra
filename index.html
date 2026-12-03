@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Montra — Personal Finance Prototype</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23173B2F'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold' font-size='18'>M</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="proto-stage">
+    <!-- Prototype Controls Bar (for testing PRD states) -->
+    <div class="proto-toolbar" role="region" aria-label="Prototype controls">
+      <div class="proto-toolbar__brand">
+        <span>Montra</span>
+        <span class="proto-toolbar__tag">PRD v1.0 Prototype</span>
+      </div>
+      <div class="proto-toolbar__controls">
+        <button type="button" class="proto-chip-btn" id="btn-toggle-theme" aria-label="Toggle dark theme">
+          Theme: <strong id="theme-label">Light</strong>
+        </button>
+        <button type="button" class="proto-chip-btn" id="btn-toggle-offline" aria-label="Toggle offline mode">
+          Net: <strong id="net-label">Online</strong>
+        </button>
+        <button type="button" class="proto-chip-btn" id="btn-open-onboarding">
+          Onboarding
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile App Device Frame -->
+    <div class="device-frame" id="app-frame">
+      <!-- Toast Feedback -->
+      <div class="toast" id="app-toast" role="status" aria-live="polite"></div>
+
+      <!-- App Header -->
+      <header class="app-header">
+        <h1 class="app-header__title" id="header-title">Home</h1>
+        <div class="app-header__actions">
+          <button type="button" class="sync-pill" id="sync-status-pill" aria-label="Synchronization status">
+            <span class="sync-pill__dot" aria-hidden="true"></span>
+            <span id="sync-pill-text">Synced</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Offline Mode Banner (PRD 6.5) -->
+      <div class="offline-banner" id="offline-banner" role="alert">
+        <span>Offline mode — changes saved locally to SQLite</span>
+        <span class="tabular" id="outbox-count-badge">0 queued</span>
+      </div>
+
+      <!-- Scrollable Main Area -->
+      <main class="app-main" id="app-main">
+        <!-- ==================== 1. HOME DASHBOARD ==================== -->
+        <section class="app-view is-active" id="view-home" aria-label="Home dashboard">
+          <!-- Total Balance Card -->
+          <div class="balance-card">
+            <div class="balance-card__top">
+              <div>
+                <div class="balance-card__label">
+                  <span>Total Balance</span>
+                  <span class="badge" style="background: rgba(255,255,255,0.16); color: #fff;">IDR</span>
+                </div>
+                <div class="balance-card__amount tabular" id="home-total-balance">Rp 0</div>
+                <div class="balance-card__period">Across active wallets · Dec 2026</div>
+              </div>
+              <button type="button" class="balance-card__eye" id="btn-toggle-privacy" aria-label="Hide or show balances">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+
+            <div class="balance-card__stats">
+              <div class="balance-stat">
+                <div class="balance-stat__icon balance-stat__icon--in" aria-hidden="true">+</div>
+                <div>
+                  <div class="balance-stat__label">Monthly Income</div>
+                  <div class="balance-stat__value tabular" id="home-month-income">Rp 0</div>
+                </div>
+              </div>
+              <div class="balance-stat">
+                <div class="balance-stat__icon balance-stat__icon--out" aria-hidden="true">-</div>
+                <div>
+                  <div class="balance-stat__label">Monthly Expenses</div>
+                  <div class="balance-stat__value tabular" id="home-month-expense">Rp 0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wallets Summary -->
+          <div>
+            <div class="section-header">
+              <h2 class="section-title">My Wallets</h2>
+              <button type="button" class="section-link" id="btn-open-transfer">Transfer ⇄</button>
+            </div>
+            <div class="wallets-strip" id="home-wallets-strip"></div>
+          </div>
+
+          <!-- Monthly Budget Preview -->
+          <div>
+            <div class="section-header">
+              <h2 class="section-title">Monthly Budget</h2>
+              <button type="button" class="section-link" data-nav="insights">See all</button>
+            </div>
+            <div class="card" id="home-budget-preview"></div>
+          </div>
+
+          <!-- Saving Goal Preview -->
+          <div>
+            <div class="section-header">
+              <h2 class="section-title">Saving Goals</h2>
+              <button type="button" class="section-link" data-nav="goals">Manage</button>
+            </div>
+            <div class="card" id="home-goal-preview"></div>
+          </div>
+
+          <!-- Recent Transactions -->
+          <div>
+            <div class="section-header">
+              <h2 class="section-title">Recent Transactions</h2>
+              <button type="button" class="section-link" data-nav="activity">View all</button>
+            </div>
+            <div class="tx-list" id="home-recent-tx"></div>
+          </div>
+        </section>
+
+        <!-- ==================== 2. ACTIVITY (TRANSACTIONS) ==================== -->
+        <section class="app-view" id="view-activity" aria-label="Transaction activity">
+          <div class="search-box">
+            <svg class="search-box__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" class="search-box__input" id="activity-search" placeholder="Search description, category, or wallet..." />
+          </div>
+
+          <div class="filter-row" id="activity-type-filters" role="group" aria-label="Filter by transaction type">
+            <button type="button" class="filter-chip is-active" data-filter-type="all">All</button>
+            <button type="button" class="filter-chip" data-filter-type="expense">Expense</button>
+            <button type="button" class="filter-chip" data-filter-type="income">Income</button>
+            <button type="button" class="filter-chip" data-filter-type="transfer">Transfer</button>
+          </div>
+
+          <div class="filter-row" id="activity-wallet-filters" role="group" aria-label="Filter by wallet"></div>
+
+          <div id="activity-tx-container"></div>
+        </section>
+
+        <!-- ==================== 3. INSIGHTS (BUDGETS & ANALYTICS) ==================== -->
+        <section class="app-view" id="view-insights" aria-label="Financial insights and budgets">
+          <div class="segmented-control" id="insights-period-control" role="group" aria-label="Reporting period">
+            <button type="button" class="segmented-control__btn" data-period="weekly">Weekly</button>
+            <button type="button" class="segmented-control__btn is-active" data-period="monthly">Monthly</button>
+            <button type="button" class="segmented-control__btn" data-period="yearly">Yearly</button>
+            <button type="button" class="segmented-control__btn" data-period="custom">Custom</button>
+          </div>
+
+          <!-- Key Metrics (PRD 5.6) -->
+          <div class="metrics-grid" id="insights-metrics-grid"></div>
+
+          <!-- Income vs Expense Chart -->
+          <div class="card">
+            <div class="section-header" style="margin-bottom: 4px;">
+              <h2 class="section-title">Cash Flow Overview</h2>
+              <span class="badge badge--neutral">IDR</span>
+            </div>
+            <div style="font-size: 12px; color: var(--color-text-muted); display: flex; gap: 12px;">
+              <span>● <span style="color: var(--color-positive-text); font-weight: 600;">Income</span></span>
+              <span>● <span style="color: var(--color-negative-text); font-weight: 600;">Expenses</span></span>
+            </div>
+            <div class="chart-bars" id="insights-cashflow-chart"></div>
+          </div>
+
+          <!-- Expense Breakdown by Category -->
+          <div class="card">
+            <div class="section-header">
+              <h2 class="section-title">Expense Breakdown</h2>
+              <span style="font-size: 12px; color: var(--color-text-muted);" id="insights-period-label">Dec 2026</span>
+            </div>
+            <div class="breakdown-list" id="insights-expense-breakdown"></div>
+          </div>
+
+          <!-- Budget Management (PRD 5.5) -->
+          <div>
+            <div class="section-header">
+              <h2 class="section-title">Budgets</h2>
+              <button type="button" class="section-link" id="btn-open-budget-sheet">+ New Budget</button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;" id="insights-budgets-list"></div>
+          </div>
+        </section>
+
+        <!-- ==================== 4. GOALS (SAVING GOALS) ==================== -->
+        <section class="app-view" id="view-goals" aria-label="Saving goals">
+          <div class="card card--subtle" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 12px; color: var(--color-text-muted);">Total Allocated to Goals</div>
+              <div class="tabular" style="font-family: var(--font-display); font-size: 20px; font-weight: 700;" id="goals-total-allocated">Rp 0</div>
+              <div style="font-size: 11px; color: var(--color-text-subtle); margin-top: 2px;">Designated from existing wallet funds (no double counting)</div>
+            </div>
+            <button type="button" class="btn btn--primary btn--sm" id="btn-open-goal-sheet">+ New Goal</button>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 12px;" id="goals-list"></div>
+        </section>
+
+        <!-- ==================== 5. PROFILE & SETTINGS ==================== -->
+        <section class="app-view" id="view-profile" aria-label="Profile and settings">
+          <div class="profile-hero">
+            <div class="profile-avatar">AR</div>
+            <div style="flex: 1; min-width: 0;">
+              <div style="font-family: var(--font-display); font-size: 16px; font-weight: 700;">Alya Rahmawati</div>
+              <div style="font-size: 12.5px; color: var(--color-text-muted);">alya.rahma@gmail.com</div>
+              <div style="margin-top: 5px; display: flex; gap: 6px;">
+                <span class="badge badge--positive">Google Linked</span>
+                <span class="badge badge--neutral">IDR</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-header"><h2 class="section-title">Preferences</h2></div>
+            <div class="settings-group">
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row__label">Dark Theme</div>
+                  <div class="settings-row__sub">Semantic light &amp; dark surface tokens</div>
+                </div>
+                <button type="button" class="switch" id="switch-dark-theme" role="switch" aria-checked="false" aria-label="Toggle dark theme"></button>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row__label">Biometric App Lock</div>
+                  <div class="settings-row__sub">Require Face ID / Fingerprint on launch</div>
+                </div>
+                <button type="button" class="switch is-on" id="switch-biometric" role="switch" aria-checked="true" aria-label="Toggle biometric app lock"></button>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row__label">Budget Warning Alerts</div>
+                  <div class="settings-row__sub">Notify at 80% and 100% of limit</div>
+                </div>
+                <button type="button" class="switch is-on" id="switch-alerts" role="switch" aria-checked="true" aria-label="Toggle budget warning alerts"></button>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row__label">Preferred Currency</div>
+                  <div class="settings-row__sub">Primary reporting currency</div>
+                </div>
+                <span class="badge badge--neutral">IDR (Rp)</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-header"><h2 class="section-title">Sync &amp; Data</h2></div>
+            <div class="settings-group">
+              <button type="button" class="settings-row" id="btn-sync-now">
+                <div>
+                  <div class="settings-row__label">Backup &amp; Synchronization</div>
+                  <div class="settings-row__sub" id="profile-sync-sub">All local SQLite records synced</div>
+                </div>
+                <span class="badge badge--positive" id="profile-sync-badge">Sync Now</span>
+              </button>
+              <button type="button" class="settings-row" id="btn-export-csv">
+                <div>
+                  <div class="settings-row__label">Export Financial Data</div>
+                  <div class="settings-row__sub">Download CSV ledger of your records</div>
+                </div>
+                <span style="color: var(--color-text-muted); font-size: 13px;">CSV →</span>
+              </button>
+              <button type="button" class="settings-row" id="btn-preview-onboarding">
+                <div>
+                  <div class="settings-row__label">Preview First-Time Onboarding</div>
+                  <div class="settings-row__sub">Welcome, Auth, and First Wallet flow</div>
+                </div>
+                <span style="color: var(--color-text-muted); font-size: 13px;">Open →</span>
+              </button>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <button type="button" class="btn btn--outline btn--full" id="btn-logout">Log Out</button>
+            <button type="button" class="btn btn--danger btn--full" id="btn-delete-account">Delete Account</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- Floating Add Transaction Button (PRD Section 4) -->
+      <button type="button" class="fab-add" id="btn-fab-add" aria-label="Add transaction">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+
+      <!-- 5-Destination Bottom Navigation Bar (PRD Section 4) -->
+      <nav class="bottom-tabbar" aria-label="Primary navigation">
+        <button type="button" class="tab-btn is-active" data-tab="home">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Home</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="activity">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>Activity</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="insights">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Insights</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="goals">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+          <span>Goals</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="profile">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Profile</span>
+        </button>
+      </nav>
+
+      <!-- ==================== BOTTOM SHEET: ADD TRANSACTION ==================== -->
+      <div class="sheet-backdrop" id="sheet-transaction" role="dialog" aria-modal="true" aria-labelledby="tx-sheet-title">
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title" id="tx-sheet-title">Add Transaction</h2>
+            <button type="button" class="icon-btn" data-close-sheet="sheet-transaction" aria-label="Close">✕</button>
+          </div>
+
+          <div class="segmented-control segmented-control--3" id="tx-type-tabs">
+            <button type="button" class="segmented-control__btn is-active" data-tx-type="expense">Expense</button>
+            <button type="button" class="segmented-control__btn" data-tx-type="income">Income</button>
+            <button type="button" class="segmented-control__btn" data-tx-type="transfer">Transfer</button>
+          </div>
+
+          <form id="form-transaction" style="display: flex; flex-direction: column; gap: 12px;" novalidate>
+            <div class="field">
+              <label class="field__label" for="tx-amount">Amount (IDR)</label>
+              <div class="amount-input-wrap">
+                <span class="amount-input-wrap__prefix">Rp</span>
+                <input type="number" min="1" step="1" id="tx-amount" class="amount-input-wrap__field tabular" placeholder="0" required />
+              </div>
+              <span class="input-error" id="tx-amount-error">Amount must be greater than zero.</span>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="tx-wallet" id="tx-wallet-label">Wallet</label>
+              <select id="tx-wallet" class="select"></select>
+            </div>
+
+            <div class="field" id="tx-dest-wallet-group" style="display: none;">
+              <label class="field__label" for="tx-dest-wallet">Destination Wallet</label>
+              <select id="tx-dest-wallet" class="select"></select>
+              <span class="input-error" id="tx-transfer-error">Source and destination wallets must be different.</span>
+            </div>
+
+            <div class="field" id="tx-category-group">
+              <span class="field__label">Category</span>
+              <div class="category-grid" id="tx-category-grid"></div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div class="field">
+                <label class="field__label" for="tx-date">Date</label>
+                <input type="date" id="tx-date" class="input" required />
+              </div>
+              <div class="field">
+                <label class="field__label" for="tx-desc">Description</label>
+                <input type="text" id="tx-desc" class="input" placeholder="e.g. Lunch" maxlength="48" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="tx-notes">Notes (Optional)</label>
+              <textarea id="tx-notes" class="textarea" placeholder="Add receipt or extra details..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn--primary btn--full">Save Transaction</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ==================== BOTTOM SHEET: TRANSACTION DETAIL ==================== -->
+      <div class="sheet-backdrop" id="sheet-tx-detail" role="dialog" aria-modal="true" aria-labelledby="detail-sheet-title">
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title" id="detail-sheet-title">Transaction Details</h2>
+            <button type="button" class="icon-btn" data-close-sheet="sheet-tx-detail" aria-label="Close">✕</button>
+          </div>
+          <div id="tx-detail-body" style="display: flex; flex-direction: column; gap: 14px;"></div>
+        </div>
+      </div>
+
+      <!-- ==================== BOTTOM SHEET: ADD WALLET ==================== -->
+      <div class="sheet-backdrop" id="sheet-wallet" role="dialog" aria-modal="true" aria-labelledby="wallet-sheet-title">
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title" id="wallet-sheet-title">Create Wallet</h2>
+            <button type="button" class="icon-btn" data-close-sheet="sheet-wallet" aria-label="Close">✕</button>
+          </div>
+          <form id="form-wallet" style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="field">
+              <label class="field__label" for="wallet-name">Wallet Name</label>
+              <input type="text" id="wallet-name" class="input" placeholder="e.g. Bank Mandiri, OVO" required />
+            </div>
+            <div class="field">
+              <label class="field__label" for="wallet-type">Wallet Type</label>
+              <select id="wallet-type" class="select">
+                <option value="Bank">Bank (BCA, BRI, Mandiri)</option>
+                <option value="E-wallet">E-wallet (GoPay, OVO, DANA)</option>
+                <option value="Cash">Cash (Physical cash)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="wallet-opening">Opening Balance (IDR)</label>
+              <input type="number" min="0" step="1" id="wallet-opening" class="input tabular" value="0" required />
+            </div>
+            <button type="submit" class="btn btn--primary btn--full">Create Wallet</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ==================== BOTTOM SHEET: CREATE BUDGET ==================== -->
+      <div class="sheet-backdrop" id="sheet-budget" role="dialog" aria-modal="true" aria-labelledby="budget-sheet-title">
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title" id="budget-sheet-title">Create Monthly Budget</h2>
+            <button type="button" class="icon-btn" data-close-sheet="sheet-budget" aria-label="Close">✕</button>
+          </div>
+          <form id="form-budget" style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="field">
+              <label class="field__label" for="budget-category">Scope / Category</label>
+              <select id="budget-category" class="select">
+                <option value="Overall">Overall Monthly Budget</option>
+                <option value="Food">Food</option>
+                <option value="Transportation">Transportation</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Education">Education</option>
+                <option value="Health">Health</option>
+                <option value="Bills">Bills</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="budget-limit">Spending Limit (IDR)</label>
+              <input type="number" min="1000" step="1000" id="budget-limit" class="input tabular" placeholder="1500000" required />
+            </div>
+            <button type="submit" class="btn btn--primary btn--full">Save Budget</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ==================== BOTTOM SHEET: NEW GOAL / CONTRIBUTE ==================== -->
+      <div class="sheet-backdrop" id="sheet-goal" role="dialog" aria-modal="true" aria-labelledby="goal-sheet-title">
+        <div class="bottom-sheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-header">
+            <h2 class="sheet-title" id="goal-sheet-title">Create Saving Goal</h2>
+            <button type="button" class="icon-btn" data-close-sheet="sheet-goal" aria-label="Close">✕</button>
+          </div>
+          <form id="form-goal" style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="field">
+              <label class="field__label" for="goal-name">Goal Name</label>
+              <input type="text" id="goal-name" class="input" placeholder="e.g. Emergency Fund, Laptop" required />
+            </div>
+            <div class="field">
+              <label class="field__label" for="goal-target">Target Amount (IDR)</label>
+              <input type="number" min="10000" step="10000" id="goal-target" class="input tabular" placeholder="10000000" required />
+            </div>
+            <div class="field">
+              <label class="field__label" for="goal-date">Target Date (Optional)</label>
+              <input type="date" id="goal-date" class="input" />
+            </div>
+            <button type="submit" class="btn btn--primary btn--full">Create Goal</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ==================== ONBOARDING & AUTH OVERLAY (PRD 6.1) ==================== -->
+      <div class="onboarding-overlay" id="onboarding-overlay" role="dialog" aria-modal="true" aria-label="Onboarding">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <div class="onboarding-logo">M</div>
+          <button type="button" class="proto-chip-btn" id="btn-close-onboarding">Skip to App ✕</button>
+        </div>
+
+        <div id="onboarding-step-1" style="display: flex; flex-direction: column; gap: 18px; flex: 1;">
+          <div>
+            <span class="badge badge--positive">Offline-First Personal Finance</span>
+            <h2 style="font-family: var(--font-display); font-size: 26px; font-weight: 800; line-height: 1.2; margin: 12px 0 8px;">
+              Take control of your money. Understand where it goes.
+            </h2>
+            <p style="font-size: 14px; color: var(--color-text-muted); margin: 0;">
+              Track cash, bank accounts, and e-wallets in one calm, accurate place—even without an internet connection.
+            </p>
+          </div>
+
+          <div class="card card--subtle" style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="font-size: 13px; font-weight: 600;">Sign in or create an account</div>
+            <button type="button" class="btn btn--outline btn--full" id="btn-onboard-google">
+              <span>Continue with Google</span>
+            </button>
+            <div style="text-align: center; font-size: 12px; color: var(--color-text-subtle);">or with email</div>
+            <input type="email" class="input" placeholder="Email address" value="alya.rahma@gmail.com" aria-label="Email address" />
+            <input type="password" class="input" placeholder="Password" value="••••••••" aria-label="Password" />
+            <button type="button" class="btn btn--primary btn--full" id="btn-onboard-next">Continue with Email</button>
+          </div>
+        </div>
+
+        <div id="onboarding-step-2" style="display: none; flex-direction: column; gap: 16px; flex: 1;">
+          <div>
+            <span class="badge badge--neutral">Step 2 of 2</span>
+            <h2 style="font-family: var(--font-display); font-size: 22px; font-weight: 800; margin: 10px 0 6px;">
+              Set up your first wallet
+            </h2>
+            <p style="font-size: 13.5px; color: var(--color-text-muted); margin: 0;">
+              At least one wallet is required. You can start with an opening balance of Rp 0.
+            </p>
+          </div>
+          <div class="field">
+            <label class="field__label" for="onboard-wallet-name">Wallet Name</label>
+            <input type="text" id="onboard-wallet-name" class="input" value="Cash Wallet" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="onboard-wallet-type">Type</label>
+            <select id="onboard-wallet-type" class="select">
+              <option value="Cash">Cash</option>
+              <option value="Bank">Bank (BCA, BRI, Mandiri)</option>
+              <option value="E-wallet">E-wallet (GoPay, OVO, DANA)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="onboard-wallet-balance">Opening Balance (IDR)</label>
+            <input type="number" min="0" id="onboard-wallet-balance" class="input tabular" value="500000" />
+          </div>
+          <button type="button" class="btn btn--primary btn--full" id="btn-onboard-finish" style="margin-top: auto;">
+            Enter Montra Dashboard
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
